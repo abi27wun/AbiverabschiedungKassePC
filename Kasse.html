@@ -2819,7 +2819,7 @@
       openReceiptModal(orders[0]);
     });
 
-    // =========================================================
+       // =========================================================
     // BEZAHLEN & BUCHEN
     // =========================================================
     document.getElementById("btn-pay-book").addEventListener("click", async () => {
@@ -2847,9 +2847,10 @@
       }, 0);
       const bonNr = `BON-${String(maxNum + 1).padStart(4, "0")}`;
 
-      const comp = settings.company;
-      const tenderVal = parseFloat(document.getElementById("tender-input").value);
-      const given = !isNaN(tenderVal) && document.getElementById("tender-input").value !== "" ? tenderVal : total;
+      const comp = { ...(settings.company || {}) };
+      const tenderInput = document.getElementById("tender-input");
+      const tenderVal = parseFloat(tenderInput.value);
+      const given = !isNaN(tenderVal) && tenderInput.value !== "" ? tenderVal : total;
       const change = Math.round((given - total) * 100) / 100;
 
       const orderData = {
@@ -2859,114 +2860,51 @@
         dateStr: now.toLocaleDateString("de-DE"),
         timeStr: now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         items: entries.map(({ product: p, qty }) => ({
-          id: p.id,
-          name: p.name,
-          category: p.category,
-          price: p.price,
-          qty,
+          id: String(p.id),
+          name: String(p.name),
+          category: String(p.category || "Sonstiges"),
+          price: Number(p.price || 0),
+          qty: Number(qty || 1),
           stockMode: p.stockMode || "auto"
         })),
-        subtotal,
-        happyHourApplied,
-        happyHourLabel,
-        happyHourAmount,
-        manualDiscountName,
-        manualDiscountAmount,
-        total,
+        subtotal: Number(subtotal || 0),
+        happyHourApplied: Boolean(happyHourApplied),
+        happyHourLabel: happyHourLabel || null,
+        happyHourAmount: Number(happyHourAmount || 0),
+        manualDiscountName: manualDiscountName || null,
+        manualDiscountAmount: Number(manualDiscountAmount || 0),
+        total: Number(total || 0),
         isKleinunternehmer: true,
-        companySnapshot: { ...comp },
-        given,
-        change,
+        companySnapshot: comp,
+        given: Number(given || 0),
+        change: Number(change || 0),
         storniert: false
       };
 
-      clearCurrentCart();
-      openReceiptModal(orderData);
-
       try {
         const batch = writeBatch(db);
-        batch.set(doc(ordersCol), orderData);
+        const newOrderRef = doc(ordersCol);
+        batch.set(newOrderRef, orderData);
+
         entries.forEach(({ product: p, qty }) => {
-          if ((p.stockMode || "auto") === "auto") {
-            batch.update(doc(productsCol, p.id), { stock: increment(-qty) });
+          if ((p.stockMode || "auto") === "auto" && p.id) {
+            batch.update(doc(productsCol, p.id), { stock: increment(-Number(qty)) });
           }
         });
+
         await batch.commit();
+
+        const savedOrder = { id: newOrderRef.id, ...orderData };
+        orders = [savedOrder, ...orders.filter((o) => o.id !== newOrderRef.id)];
+        clearCurrentCart();
+        renderJournalAndStats();
+        openReceiptModal(savedOrder);
       } catch (err) {
-        alert("Hinweis bei Cloud-Synchronisation: " + err.message);
+        console.error("Fehler beim Buchen:", err);
+        alert("Beleg konnte nicht gebucht werden: " + err.message);
       }
     });
 
-    function openReceiptModal(order) {
-      activeReceiptOrder = order;
-      const comp = { ...settings.company, ...(order.companySnapshot || {}), ...settings.company };
-      document.getElementById("rec-comp-name").textContent = comp.name || "Abi-Kassensystem";
-      document.getElementById("rec-comp-addr").textContent =
-        `${comp.street || ""}, ${comp.zipCity || ""}` + (comp.taxId ? ` · St.-Nr.: ${comp.taxId}` : "");
-      document.getElementById("rec-meta").textContent =
-        `${order.bonNr} · ${order.dateStr}, ${order.timeStr} · Bediener: ${order.cashierId || "–"}` +
-        (order.storniert ? " [STORNIERT]" : "");
-
-      const itemsHtml = (order.items || [])
-        .map(
-          (i) => `
-          <div class="receipt-row">
-            <span>${i.qty}× ${esc(i.name)}</span>
-            <span>${formatEUR(i.price * i.qty)}</span>
-          </div>`
-        )
-        .join("");
-
-      const hhAmt = Number(order.happyHourAmount || 0);
-      const hhHtml =
-        hhAmt > 0
-          ? `<div class="receipt-row" style="color:var(--green-dark);">
-               <span>${esc(order.happyHourLabel || "Happy Hour")}</span>
-               <span>-${formatEUR(hhAmt)}</span>
-             </div>`
-          : "";
-
-      const manAmt = Number(order.manualDiscountAmount ?? order.discountAmount ?? 0);
-      const manName = order.manualDiscountName ?? order.discountName ?? "Rabatt";
-      const discHtml =
-        manAmt > 0
-          ? `<div class="receipt-row" style="color:var(--purple-dark);">
-               <span>Rabatt (${esc(manName)})</span>
-               <span>-${formatEUR(manAmt)}</span>
-             </div>`
-          : "";
-
-      document.getElementById("rec-body").innerHTML = `
-        ${itemsHtml}
-        ${hhHtml}
-        ${discHtml}
-        <div class="receipt-sep"></div>
-        <div class="receipt-row" style="font-weight:700; font-size:15px;">
-          <span>Gesamt</span>
-          <span>${formatEUR(order.total)}</span>
-        </div>
-        <div class="receipt-sep"></div>
-        <div class="receipt-row" style="font-size:12px; color:var(--text-muted);">
-          <span>Gegeben / Rückgeld</span>
-          <span>${formatEUR(order.given)} / ${formatEUR(order.change)}</span>
-        </div>
-        ${comp.footerText ? `<div style="text-align:center; font-size:11.5px; color:var(--text-muted); margin-top:8px;">${esc(comp.footerText)}</div>` : ""}
-      `;
-
-      const qrBox = document.getElementById("qrcode-box");
-      qrBox.innerHTML = "";
-      if (typeof QRCode !== "undefined") {
-        new QRCode(qrBox, {
-          text: `${order.bonNr} | ${comp.name} | ${order.dateStr} ${order.timeStr} | ${Number(order.total).toFixed(2)} EUR`,
-          width: 140,
-          height: 140,
-          colorDark: "#111827",
-          colorLight: "#FFFFFF"
-        });
-      }
-
-      document.getElementById("receipt-modal").classList.add("open");
-    }
 
     // =========================================================
     // MANUELLE LAGERENTNAHME
