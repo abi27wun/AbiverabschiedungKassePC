@@ -1293,7 +1293,8 @@
       margin: 8px 0;
     }
 
-    #qrcode-box {
+    #qrcode-box,
+    #qr-popup-canvas {
       display: flex;
       justify-content: center;
       margin: 12px auto 6px;
@@ -1314,13 +1315,24 @@
         background: #FFFFFF !important;
       }
 
+      /* Fall 1: DIN-A4-Kassenbuch drucken */
       body.print-a4-journal * {
-        visibility: hidden;
+        visibility: hidden !important;
       }
 
+      body.print-a4-journal #a4-journal-wrapper,
       body.print-a4-journal #a4-journal-sheet,
       body.print-a4-journal #a4-journal-sheet * {
-        visibility: visible;
+        visibility: visible !important;
+      }
+
+      body.print-a4-journal #a4-journal-wrapper {
+        display: block !important;
+        position: static !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: #FFFFFF !important;
       }
 
       body.print-a4-journal #a4-journal-sheet {
@@ -1333,19 +1345,22 @@
         box-shadow: none !important;
       }
 
+      /* Fall 2: Einzelnen Kassenbeleg drucken */
       body:not(.print-a4-journal) * {
-        visibility: hidden;
+        visibility: hidden !important;
       }
 
       body:not(.print-a4-journal) #receipt-modal,
-      body:not(.print-a4-journal) #receipt-modal * {
-        visibility: visible;
+      body:not(.print-a4-journal) #receipt-modal .modal-box,
+      body:not(.print-a4-journal) #receipt-modal .modal-box * {
+        visibility: visible !important;
       }
 
       body:not(.print-a4-journal) #receipt-modal {
-        position: absolute;
-        inset: 0;
-        background: #fff;
+        position: static !important;
+        display: block !important;
+        background: #FFFFFF !important;
+        padding: 0 !important;
       }
 
       .no-print {
@@ -1740,7 +1755,7 @@
                 <div class="a4-kpi-val" id="a4-kpi-storno">0</div>
               </div>
               <div class="a4-kpi">
-                <div class="a4-kpi-label">Gesamtumsatz (Netto / Kleinunternehmen)</div>
+                <div class="a4-kpi-label">Gesamtumsatz (Kleinunternehmen)</div>
                 <div class="a4-kpi-val" id="a4-kpi-revenue">0,00 €</div>
               </div>
             </div>
@@ -2084,9 +2099,30 @@
       </div>
 
       <div class="no-print" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-        <button type="button" class="btn-outline" onclick="window.print()">Drucken / PDF</button>
+        <button type="button" class="btn-outline" id="btn-show-qr-window">QR-Code ausgeben</button>
         <button type="button" class="btn-primary-blue" data-close-modal="receipt-modal">Schließen</button>
       </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: SEPARATES QR-CODE-FENSTER FÜR KELLNER
+       ========================================================= -->
+  <div class="modal-overlay" id="qr-popup-modal" style="z-index:260;">
+    <div class="modal-box" style="max-width:360px; text-align:center;">
+      <div class="modal-head">
+        <h3>QR-Code Beleg</h3>
+        <button type="button" class="modal-close-x" data-close-modal="qr-popup-modal">×</button>
+      </div>
+
+      <div id="qr-popup-title" style="font-size:16px; font-weight:700; margin-bottom:2px;"></div>
+      <div id="qr-popup-meta" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
+
+      <div id="qr-popup-canvas"></div>
+
+      <div id="qr-popup-total" class="tabular" style="font-size:20px; font-weight:700; margin-bottom:14px;"></div>
+
+      <button type="button" class="btn-primary-blue" style="width:100%;" data-close-modal="qr-popup-modal">QR-Fenster schließen</button>
     </div>
   </div>
 
@@ -2329,7 +2365,7 @@
           renderCategoriesAndProducts();
           renderCart();
           renderJournalAndStats();
-          if (activeReceiptOrder) {
+          if (activeReceiptOrder && document.getElementById("receipt-modal").classList.contains("open")) {
             openReceiptModal(activeReceiptOrder);
           }
         } else if (!snap.metadata.fromCache) {
@@ -2819,7 +2855,7 @@
       openReceiptModal(orders[0]);
     });
 
-       // =========================================================
+    // =========================================================
     // BEZAHLEN & BUCHEN
     // =========================================================
     document.getElementById("btn-pay-book").addEventListener("click", async () => {
@@ -2881,6 +2917,7 @@
         storniert: false
       };
 
+      let savedOrder = null;
       try {
         const batch = writeBatch(db);
         const newOrderRef = doc(ordersCol);
@@ -2893,18 +2930,130 @@
         });
 
         await batch.commit();
-
-        const savedOrder = { id: newOrderRef.id, ...orderData };
+        savedOrder = { id: newOrderRef.id, ...orderData };
         orders = [savedOrder, ...orders.filter((o) => o.id !== newOrderRef.id)];
-        clearCurrentCart();
-        renderJournalAndStats();
-        openReceiptModal(savedOrder);
       } catch (err) {
         console.error("Fehler beim Buchen:", err);
         alert("Beleg konnte nicht gebucht werden: " + err.message);
+        return;
       }
+
+      document.getElementById("btn-last-receipt").classList.add("has-order");
+      clearCurrentCart();
+      renderJournalAndStats();
+      openReceiptModal(savedOrder);
     });
 
+    function buildSafeQrText(order, comp) {
+      const rawQrText = `${order.bonNr || "BON"} | ${comp.name || "Kasse"} | ${order.dateStr || ""} ${order.timeStr || ""} | ${Number(order.total || 0).toFixed(2)} EUR`;
+      return String(rawQrText).slice(0, 240);
+    }
+
+    function openReceiptModal(order) {
+      activeReceiptOrder = order;
+      const comp = { ...(order.companySnapshot || {}), ...(settings.company || {}) };
+      document.getElementById("rec-comp-name").textContent = comp.name || "Abi-Kassensystem";
+      document.getElementById("rec-comp-addr").textContent =
+        `${comp.street || ""}, ${comp.zipCity || ""}` + (comp.taxId ? ` · St.-Nr.: ${comp.taxId}` : "");
+      document.getElementById("rec-meta").textContent =
+        `${order.bonNr} · ${order.dateStr}, ${order.timeStr} · Bediener: ${order.cashierId || "–"}` +
+        (order.storniert ? " [STORNIERT]" : "");
+
+      const itemsHtml = (order.items || [])
+        .map(
+          (i) => `
+          <div class="receipt-row">
+            <span>${i.qty}× ${esc(i.name)}</span>
+            <span>${formatEUR(i.price * i.qty)}</span>
+          </div>`
+        )
+        .join("");
+
+      const hhAmt = Number(order.happyHourAmount || 0);
+      const hhHtml =
+        hhAmt > 0
+          ? `<div class="receipt-row" style="color:var(--green-dark);">
+               <span>${esc(order.happyHourLabel || "Happy Hour")}</span>
+               <span>-${formatEUR(hhAmt)}</span>
+             </div>`
+          : "";
+
+      const manAmt = Number(order.manualDiscountAmount ?? order.discountAmount ?? 0);
+      const manName = order.manualDiscountName ?? order.discountName ?? "Rabatt";
+      const discHtml =
+        manAmt > 0
+          ? `<div class="receipt-row" style="color:var(--purple-dark);">
+               <span>Rabatt (${esc(manName)})</span>
+               <span>-${formatEUR(manAmt)}</span>
+             </div>`
+          : "";
+
+      document.getElementById("rec-body").innerHTML = `
+        ${itemsHtml}
+        ${hhHtml}
+        ${discHtml}
+        <div class="receipt-sep"></div>
+        <div class="receipt-row" style="font-weight:700; font-size:15px;">
+          <span>Gesamt</span>
+          <span>${formatEUR(order.total)}</span>
+        </div>
+        <div class="receipt-sep"></div>
+        <div class="receipt-row" style="font-size:12px; color:var(--text-muted);">
+          <span>Gegeben / Rückgeld</span>
+          <span>${formatEUR(order.given)} / ${formatEUR(order.change)}</span>
+        </div>
+        ${comp.footerText ? `<div style="text-align:center; font-size:11.5px; color:var(--text-muted); margin-top:8px;">${esc(comp.footerText)}</div>` : ""}
+      `;
+
+      const qrBox = document.getElementById("qrcode-box");
+      qrBox.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        try {
+          new QRCode(qrBox, {
+            text: buildSafeQrText(order, comp),
+            width: 140,
+            height: 140,
+            colorDark: "#111827",
+            colorLight: "#FFFFFF"
+          });
+        } catch (qrErr) {
+          console.warn("QR-Code konnte nicht erzeugt werden:", qrErr);
+          qrBox.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">${esc(order.bonNr || "")} · ${formatEUR(order.total)}</span>`;
+        }
+      }
+
+      document.getElementById("receipt-modal").classList.add("open");
+    }
+
+    document.getElementById("btn-show-qr-window").addEventListener("click", () => {
+      if (!activeReceiptOrder) return;
+      const comp = { ...(activeReceiptOrder.companySnapshot || {}), ...(settings.company || {}) };
+      const popup = document.getElementById("qr-popup-modal");
+      const canvasBox = document.getElementById("qr-popup-canvas");
+
+      document.getElementById("qr-popup-title").textContent = comp.name || "Abi-Kassensystem";
+      document.getElementById("qr-popup-meta").textContent =
+        `${activeReceiptOrder.bonNr || "BON"} · ${activeReceiptOrder.dateStr || ""} ${activeReceiptOrder.timeStr || ""}`;
+      document.getElementById("qr-popup-total").textContent = formatEUR(activeReceiptOrder.total);
+
+      canvasBox.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        try {
+          new QRCode(canvasBox, {
+            text: buildSafeQrText(activeReceiptOrder, comp),
+            width: 210,
+            height: 210,
+            colorDark: "#111827",
+            colorLight: "#FFFFFF"
+          });
+        } catch (err) {
+          console.warn("QR-Code konnte im separaten Fenster nicht erzeugt werden:", err);
+          canvasBox.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">${esc(activeReceiptOrder.bonNr || "")} · ${formatEUR(activeReceiptOrder.total)}</span>`;
+        }
+      }
+
+      popup.classList.add("open");
+    });
 
     // =========================================================
     // MANUELLE LAGERENTNAHME
@@ -3010,6 +3159,7 @@
         document.getElementById(modalId).classList.remove("open");
         if (modalId === "receipt-modal") {
           activeReceiptOrder = null;
+          document.getElementById("qr-popup-modal").classList.remove("open");
         }
       });
     });
@@ -3462,7 +3612,7 @@
       settings = { ...settings, company: updatedCompany };
       await setDoc(configDocRef, { company: updatedCompany }, { merge: true });
       renderJournalAndStats();
-      if (activeReceiptOrder) {
+      if (activeReceiptOrder && document.getElementById("receipt-modal").classList.contains("open")) {
         openReceiptModal(activeReceiptOrder);
       }
       alert("Beleg- und Firmendaten gespeichert.");
@@ -3603,10 +3753,15 @@
       document.getElementById("a4-journal-wrapper").classList.add("active");
       document.getElementById("btn-toggle-a4-sheet").textContent = "DIN-A4 Tabelle ausblenden";
       document.body.classList.add("print-a4-journal");
-      window.print();
-      setTimeout(() => {
+
+      const cleanupPrint = () => {
         document.body.classList.remove("print-a4-journal");
-      }, 400);
+        window.removeEventListener("afterprint", cleanupPrint);
+      };
+      window.addEventListener("afterprint", cleanupPrint);
+
+      window.print();
+      setTimeout(cleanupPrint, 1500);
     });
 
     function exportJournalXlsx() {
