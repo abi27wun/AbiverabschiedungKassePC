@@ -1314,55 +1314,6 @@
       body {
         background: #FFFFFF !important;
       }
-
-      /* Fall 1: DIN-A4-Kassenbuch drucken */
-      body.print-a4-journal * {
-        visibility: hidden !important;
-      }
-
-      body.print-a4-journal #a4-journal-wrapper,
-      body.print-a4-journal #a4-journal-sheet,
-      body.print-a4-journal #a4-journal-sheet * {
-        visibility: visible !important;
-      }
-
-      body.print-a4-journal #a4-journal-wrapper {
-        display: block !important;
-        position: static !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        background: #FFFFFF !important;
-      }
-
-      body.print-a4-journal #a4-journal-sheet {
-        position: static !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        box-shadow: none !important;
-      }
-
-      /* Fall 2: Einzelnen Kassenbeleg drucken */
-      body:not(.print-a4-journal) * {
-        visibility: hidden !important;
-      }
-
-      body:not(.print-a4-journal) #receipt-modal,
-      body:not(.print-a4-journal) #receipt-modal .modal-box,
-      body:not(.print-a4-journal) #receipt-modal .modal-box * {
-        visibility: visible !important;
-      }
-
-      body:not(.print-a4-journal) #receipt-modal {
-        position: static !important;
-        display: block !important;
-        background: #FFFFFF !important;
-        padding: 0 !important;
-      }
-
       .no-print {
         display: none !important;
       }
@@ -3185,7 +3136,6 @@
 
     document.querySelectorAll("[data-back-tiles]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.body.classList.remove("print-a4-journal");
         document.querySelectorAll(".admin-subpage").forEach((s) => s.classList.remove("active"));
         document.getElementById("admin-tiles-home").style.display = "block";
       });
@@ -3750,18 +3700,110 @@
     });
 
     document.getElementById("btn-print-a4-sheet").addEventListener("click", () => {
+      const sheet = document.getElementById("a4-journal-sheet");
+      if (!sheet) return;
+
       document.getElementById("a4-journal-wrapper").classList.add("active");
       document.getElementById("btn-toggle-a4-sheet").textContent = "DIN-A4 Tabelle ausblenden";
-      document.body.classList.add("print-a4-journal");
 
-      const cleanupPrint = () => {
-        document.body.classList.remove("print-a4-journal");
-        window.removeEventListener("afterprint", cleanupPrint);
-      };
-      window.addEventListener("afterprint", cleanupPrint);
+      const printWin = window.open("", "_blank", "width=900,height=1100");
+      if (!printWin) {
+        alert("Bitte Pop-ups für diese Seite in Safari erlauben, um das Kassenbuch zu drucken.");
+        return;
+      }
 
-      window.print();
-      setTimeout(cleanupPrint, 1500);
+      printWin.document.open();
+      printWin.document.write(`<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kassenbuch – DIN A4</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      color: #111827;
+      background: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .a4-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid #111827;
+      margin-bottom: 12px;
+    }
+    .a4-title { font-size: 18px; font-weight: 700; }
+    .a4-sub { font-size: 11px; color: #6B7280; margin-top: 2px; }
+    .a4-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .a4-kpi {
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .a4-kpi-label { font-size: 10px; color: #6B7280; font-weight: 600; }
+    .a4-kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .a4-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      table-layout: fixed;
+    }
+    .a4-table th {
+      background: #F5F5F7;
+      color: #111827;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 6px;
+      border-top: 1px solid #D1D5DB;
+      border-bottom: 1.5px solid #111827;
+    }
+    .a4-table td {
+      padding: 6px;
+      border-bottom: 1px solid #E5E7EB;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    .a4-table tr.a4-storno td {
+      color: #9CA3AF;
+      text-decoration: line-through;
+    }
+    .a4-footer-note {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #E5E7EB;
+      font-size: 10px;
+      color: #6B7280;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  ${sheet.innerHTML}
+  <script>
+    window.onload = function () {
+      setTimeout(function () {
+        window.focus();
+        window.print();
+      }, 200);
+    };
+  <\/script>
+</body>
+</html>`);
+      printWin.document.close();
     });
 
     function exportJournalXlsx() {
