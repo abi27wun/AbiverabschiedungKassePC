@@ -53,7 +53,7 @@
     }
 
     /* =========================================================
-       ANMELDUNG (OHNE APPLE-LOGO & OHNE BEISPIELE)
+       ANMELDUNG
        ========================================================= */
     #login-screen {
       position: fixed;
@@ -1001,6 +1001,25 @@
       cursor: pointer;
     }
 
+    .btn-primary-blue:hover {
+      background: var(--blue-hover);
+    }
+
+    .btn-danger-solid {
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: none;
+      background: var(--red);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger-solid:hover {
+      background: var(--red-dark);
+    }
+
     .btn-outline {
       padding: 8px 14px;
       border-radius: 9px;
@@ -1065,6 +1084,125 @@
     .tag-green { background: #DCFCE7; color: #15803D; }
     .tag-red { background: #FEE2E2; color: #B91C1C; }
     .tag-blue { background: #DBEAFE; color: #1D4ED8; }
+
+    /* =========================================================
+       DIN A4 HOCHKANT TABELLE (KASSENBUCH)
+       ========================================================= */
+    .a4-sheet-wrapper {
+      display: none;
+      margin-top: 18px;
+      padding: 20px;
+      background: #EFEFF2;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .a4-sheet-wrapper.active {
+      display: block;
+    }
+
+    .a4-sheet {
+      width: 100%;
+      max-width: 210mm;
+      margin: 0 auto;
+      background: #FFFFFF;
+      color: #111827;
+      border-radius: 12px;
+      padding: 14mm 12mm;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      border: 1px solid #E5E7EB;
+    }
+
+    .a4-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid #111827;
+      margin-bottom: 12px;
+    }
+
+    .a4-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .a4-sub {
+      font-size: 11.5px;
+      color: #6B7280;
+      margin-top: 2px;
+    }
+
+    .a4-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .a4-kpi {
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .a4-kpi-label {
+      font-size: 10.5px;
+      color: #6B7280;
+      font-weight: 600;
+    }
+
+    .a4-kpi-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #111827;
+      margin-top: 2px;
+    }
+
+    .a4-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      table-layout: fixed;
+    }
+
+    .a4-table th {
+      background: #F5F5F7;
+      color: #111827;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: none;
+      padding: 7px 6px;
+      border-top: 1px solid #D1D5DB;
+      border-bottom: 1.5px solid #111827;
+      word-break: break-word;
+    }
+
+    .a4-table td {
+      padding: 6px 6px;
+      border-bottom: 1px solid #E5E7EB;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .a4-table tr.a4-storno td {
+      color: #9CA3AF;
+      text-decoration: line-through;
+    }
+
+    .a4-footer-note {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #E5E7EB;
+      font-size: 10.5px;
+      color: #6B7280;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
 
     /* =========================================================
        MODALS
@@ -1166,18 +1304,60 @@
       width: fit-content;
     }
 
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
     @media print {
-      body * { visibility: hidden; }
-      #receipt-modal, #receipt-modal * { visibility: visible; }
-      #receipt-modal { position: absolute; inset: 0; background: #fff; }
-      .no-print { display: none !important; }
+      body {
+        background: #FFFFFF !important;
+      }
+
+      body.print-a4-journal * {
+        visibility: hidden;
+      }
+
+      body.print-a4-journal #a4-journal-sheet,
+      body.print-a4-journal #a4-journal-sheet * {
+        visibility: visible;
+      }
+
+      body.print-a4-journal #a4-journal-sheet {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      body:not(.print-a4-journal) * {
+        visibility: hidden;
+      }
+
+      body:not(.print-a4-journal) #receipt-modal,
+      body:not(.print-a4-journal) #receipt-modal * {
+        visibility: visible;
+      }
+
+      body:not(.print-a4-journal) #receipt-modal {
+        position: absolute;
+        inset: 0;
+        background: #fff;
+      }
+
+      .no-print {
+        display: none !important;
+      }
     }
   </style>
 </head>
 <body>
 
   <!-- =========================================================
-       ANMELDESEITE (OHNE APPLE-LOGO & OHNE BEISPIELE)
+       ANMELDUNG
        ========================================================= -->
   <div id="login-screen">
     <div class="login-box">
@@ -1204,7 +1384,7 @@
   <!-- =========================================================
        TOP HEADER BAR
        ========================================================= -->
-  <header class="topbar">
+  <header class="topbar no-print">
     <div class="topbar-left">
       <div class="brand-title">
         <span>🍸</span>
@@ -1239,7 +1419,6 @@
       </div>
 
       <div class="pos-grid" id="pos-main-grid">
-        <!-- Linke Seite: Multiplikator + Manuelle Lagerentnahme + Kategorien -->
         <div>
           <div class="pos-action-bar">
             <div class="mult-group" id="mult-group">
@@ -1260,7 +1439,6 @@
           <div id="categories-container"></div>
         </div>
 
-        <!-- Rechte Seite: Aktuelle Bestellung -->
         <aside class="order-card">
           <div class="order-card-title">Aktuelle Bestellung</div>
 
@@ -1268,13 +1446,11 @@
             <div class="order-empty-text">Warenkorb ist leer</div>
           </div>
 
-          <!-- Happy Hour wird automatisch angezeigt, falls aktiv -->
           <div class="hh-applied-row tabular" id="hh-applied-row">
             <span id="hh-applied-name">⚡ Happy Hour</span>
             <span id="hh-applied-val">-0,00 €</span>
           </div>
 
-          <!-- Zusätzlicher Rabatt -->
           <div class="discount-applied-row tabular" id="discount-applied-row">
             <span id="discount-applied-name">Rabatt</span>
             <span id="discount-applied-val">-0,00 €</span>
@@ -1332,8 +1508,7 @@
          VIEW 2: ADMIN
          ========================================================= -->
     <section id="view-admin" class="view-section">
-      <!-- Obere 4 Status-Karten -->
-      <div class="admin-status-row">
+      <div class="admin-status-row no-print">
         <div class="status-kpi-card tabular">
           <div class="status-kpi-label">Gesamtumsatz (Live)</div>
           <div class="status-kpi-bottom">
@@ -1372,7 +1547,7 @@
       </div>
 
       <!-- Kachel-Übersicht -->
-      <div id="admin-tiles-home">
+      <div id="admin-tiles-home" class="no-print">
         <div class="admin-tiles-grid">
           <div class="admin-tile-card" data-subpage="sub-products">
             <div class="admin-tile-icon">🍹</div>
@@ -1427,7 +1602,7 @@
       </div>
 
       <!-- SUBPAGE: PRODUKTE & PREISE -->
-      <div id="sub-products" class="admin-subpage">
+      <div id="sub-products" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">🍹 Produkte &amp; Preise</h2>
@@ -1491,7 +1666,7 @@
       </div>
 
       <!-- SUBPAGE: LAGERBESTAND -->
-      <div id="sub-lager" class="admin-subpage">
+      <div id="sub-lager" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">📦 Lagerbestand &amp; Bewegungen</h2>
@@ -1512,12 +1687,17 @@
 
       <!-- SUBPAGE: KASSENBUCH -->
       <div id="sub-journal" class="admin-subpage">
-        <div class="subpage-header">
+        <div class="subpage-header no-print">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">📒 Kassenbuch &amp; Storno</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary-blue" id="btn-journal-export-xlsx">Kassenbuch (.xlsx) herunterladen</button>
+            <button type="button" class="btn-outline" id="btn-toggle-a4-sheet">DIN-A4 Tabelle anzeigen</button>
+            <button type="button" class="btn-outline" id="btn-print-a4-sheet">DIN A4 Hochkant Drucken / PDF</button>
+          </div>
         </div>
 
-        <div class="panel-card">
+        <div class="panel-card no-print">
           <div class="table-scroll">
             <table>
               <thead>
@@ -1535,10 +1715,60 @@
             </table>
           </div>
         </div>
+
+        <!-- Aufgehübschte DIN-A4 Hochkant-Tabelle -->
+        <div id="a4-journal-wrapper" class="a4-sheet-wrapper">
+          <div id="a4-journal-sheet" class="a4-sheet tabular">
+            <div class="a4-header">
+              <div>
+                <div class="a4-title" id="a4-comp-title">Kassenbuch</div>
+                <div class="a4-sub" id="a4-comp-subtitle"></div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px; font-weight:700;">DIN A4 · Hochkant</div>
+                <div class="a4-sub" id="a4-generated-at"></div>
+              </div>
+            </div>
+
+            <div class="a4-summary-strip">
+              <div class="a4-kpi">
+                <div class="a4-kpi-label">Gültige Belege</div>
+                <div class="a4-kpi-val" id="a4-kpi-count">0</div>
+              </div>
+              <div class="a4-kpi">
+                <div class="a4-kpi-label">Stornierte Belege</div>
+                <div class="a4-kpi-val" id="a4-kpi-storno">0</div>
+              </div>
+              <div class="a4-kpi">
+                <div class="a4-kpi-label">Gesamtumsatz (Netto / Kleinunternehmen)</div>
+                <div class="a4-kpi-val" id="a4-kpi-revenue">0,00 €</div>
+              </div>
+            </div>
+
+            <table class="a4-table">
+              <thead>
+                <tr>
+                  <th style="width:11%;">Beleg</th>
+                  <th style="width:13%;">Zeit</th>
+                  <th style="width:11%;">Nutzer</th>
+                  <th style="width:35%;">Positionen</th>
+                  <th style="width:14%;">Rabatte</th>
+                  <th style="width:16%; text-align:right;">Gesamt</th>
+                </tr>
+              </thead>
+              <tbody id="a4-journal-tbody"></tbody>
+            </table>
+
+            <div class="a4-footer-note">
+              <span id="a4-footer-company"></span>
+              <span>Kleinunternehmerregelung · Keine Umsatzsteuer ausgewiesen</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- SUBPAGE: VERKAUFSSTATISTIK -->
-      <div id="sub-stats" class="admin-subpage">
+      <div id="sub-stats" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">📊 Verkaufsstatistik</h2>
@@ -1562,7 +1792,7 @@
       </div>
 
       <!-- SUBPAGE: HAPPY HOUR (IN EURO €) -->
-      <div id="sub-happyhour" class="admin-subpage">
+      <div id="sub-happyhour" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">⚡ Happy Hour Einstellungen (Euro)</h2>
@@ -1598,7 +1828,7 @@
       </div>
 
       <!-- SUBPAGE: RABATTKNÖPFE -->
-      <div id="sub-discounts" class="admin-subpage">
+      <div id="sub-discounts" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">🏷️ Zusätzliche Rabattknöpfe verwalten</h2>
@@ -1641,8 +1871,8 @@
         </div>
       </div>
 
-      <!-- SUBPAGE: BELEG & FIRMA (KLEINUNTERNEHMEN) -->
-      <div id="sub-company" class="admin-subpage">
+      <!-- SUBPAGE: BELEG & FIRMA -->
+      <div id="sub-company" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">🧾 Beleg &amp; Firma (Kleinunternehmen)</h2>
@@ -1650,7 +1880,7 @@
 
         <div class="panel-card">
           <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
-            Auf dem Beleg wird aufgrund der Kleinunternehmerregelung keine Umsatzsteuer ausgewiesen.
+            Änderungen hier werden sofort auf alle Kassenbelege und die DIN-A4-Tabelle übertragen.
           </p>
           <form id="company-form" class="form-grid">
             <div class="field">
@@ -1679,7 +1909,7 @@
       </div>
 
       <!-- SUBPAGE: PERSONAL & LOGINS -->
-      <div id="sub-users" class="admin-subpage">
+      <div id="sub-users" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">👥 Personal &amp; Logins</h2>
@@ -1724,7 +1954,7 @@
       </div>
 
       <!-- SUBPAGE: ROLLEN & RECHTE -->
-      <div id="sub-roles" class="admin-subpage">
+      <div id="sub-roles" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
           <h2 style="font-size:18px;">🛡️ Rollen &amp; Berechtigungen</h2>
@@ -1760,20 +1990,22 @@
       </div>
 
       <!-- SUBPAGE: CLOUD & RESET -->
-      <div id="sub-cloud" class="admin-subpage">
+      <div id="sub-cloud" class="admin-subpage no-print">
         <div class="subpage-header">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
-          <h2 style="font-size:18px;">⚙️ Cloud-Export &amp; Backup</h2>
+          <h2 style="font-size:18px;">⚙️ Cloud, Speichern &amp; Systemreset</h2>
         </div>
 
         <div class="panel-card">
-          <h2>Excel-Abrechnung &amp; Datensicherung</h2>
+          <h2>Konfiguration sichern, Export &amp; Reset</h2>
           <p style="font-size:13.5px; color:var(--text-muted); margin-bottom:16px;">
-            Lädt das komplette Kassenbuch, die Verkaufsstatistik und den Lagerbestand als Excel-Datei (<code>.xlsx</code>) herunter.
+            Speichert die aktuelle Konfiguration in Firestore, exportiert Daten als Excel oder JSON oder setzt das System auf den Ausgangszustand zurück.
           </p>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button type="button" class="btn-primary-blue" id="btn-export-xlsx">Excel-Datei (.xlsx) herunterladen</button>
+            <button type="button" class="btn-primary-blue" id="btn-save-cloud-now">Speichern</button>
+            <button type="button" class="btn-outline" id="btn-export-xlsx">Excel-Datei (.xlsx) herunterladen</button>
             <button type="button" class="btn-outline" id="btn-export-json">JSON-Backup speichern</button>
+            <button type="button" class="btn-danger-solid" id="btn-system-reset">Systemreset</button>
           </div>
         </div>
       </div>
@@ -1818,7 +2050,7 @@
   </div>
 
   <!-- =========================================================
-       MODAL 2: RABATT AUSWÄHLEN (OHNE HAPPY HOUR!)
+       MODAL 2: RABATT AUSWÄHLEN
        ========================================================= -->
   <div class="modal-overlay" id="discount-modal">
     <div class="modal-box" style="max-width:390px;">
@@ -1831,7 +2063,7 @@
   </div>
 
   <!-- =========================================================
-       MODAL 3: KASSENBELEG (KLEINUNTERNEHMEN – OHNE STEUER) & QR-CODE
+       MODAL 3: KASSENBELEG & QR-CODE
        ========================================================= -->
   <div class="modal-overlay" id="receipt-modal">
     <div class="modal-box" style="max-width:410px; text-align:center;">
@@ -1870,6 +2102,7 @@
       memoryLocalCache,
       collection,
       doc,
+      getDocs,
       setDoc,
       updateDoc,
       deleteDoc,
@@ -1944,17 +2177,27 @@
       { id: "admin", displayName: "Jonas", pass: "abi2027", roleId: "admin", active: true }
     ];
 
+    const STARTER_PRODUCTS = [
+      { id: "init_longdrink", name: "Longdrink", price: 6.0, category: "Getränke", stockMode: "manual", stock: 100 },
+      { id: "init_shot", name: "Shot", price: 2.0, category: "Getränke", stockMode: "manual", stock: 120 },
+      { id: "init_cocktail", name: "Cocktail", price: 7.0, category: "Getränke", stockMode: "manual", stock: 80 },
+      { id: "init_cola", name: "Cola / Fanta", price: 2.5, category: "Alkoholfrei", stockMode: "manual", stock: 150 },
+      { id: "init_wasser", name: "Wasser", price: 2.0, category: "Alkoholfrei", stockMode: "manual", stock: 150 },
+      { id: "init_alkfrei", name: "Alkoholfreies", price: 3.0, category: "Alkoholfrei", stockMode: "manual", stock: 80 },
+      { id: "init_snack", name: "Snack / Chips", price: 1.5, category: "Essen & Snacks", stockMode: "auto", stock: 100 }
+    ];
+
     let products = [];
     let discounts = [];
     let orders = [];
     let lagerLogs = [];
     let initialSeedStarted = false;
 
-    let settings = {
+    const createDefaultSettings = () => ({
       initialized: false,
       kasseOpen: true,
-      roles: DEFAULT_ROLES,
-      accounts: DEFAULT_ACCOUNTS,
+      roles: DEFAULT_ROLES.map((r) => ({ ...r, permissions: { ...r.permissions } })),
+      accounts: DEFAULT_ACCOUNTS.map((a) => ({ ...a })),
       company: {
         name: "Abi-Kassensystem",
         street: "Musterstraße 1",
@@ -1969,12 +2212,15 @@
         discountEuro: 1.0,
         categoryFilter: "Getränke"
       }
-    };
+    });
+
+    let settings = createDefaultSettings();
 
     let currentUser = null;
     let cart = {};
     let selectedMultiplier = 1;
     let selectedManualDiscountId = null;
+    let activeReceiptOrder = null;
 
     const esc = (s) =>
       String(s ?? "")
@@ -2035,18 +2281,10 @@
       initialSeedStarted = true;
       try {
         const batch = writeBatch(db);
-        batch.set(configDocRef, { ...settings, initialized: true }, { merge: true });
+        const freshSettings = createDefaultSettings();
+        batch.set(configDocRef, { ...freshSettings, initialized: true }, { merge: true });
 
-        const starterProducts = [
-          { id: "init_longdrink", name: "Longdrink", price: 6.0, category: "Getränke", stockMode: "manual", stock: 100 },
-          { id: "init_shot", name: "Shot", price: 2.0, category: "Getränke", stockMode: "manual", stock: 120 },
-          { id: "init_cocktail", name: "Cocktail", price: 7.0, category: "Getränke", stockMode: "manual", stock: 80 },
-          { id: "init_cola", name: "Cola / Fanta", price: 2.5, category: "Alkoholfrei", stockMode: "manual", stock: 150 },
-          { id: "init_wasser", name: "Wasser", price: 2.0, category: "Alkoholfrei", stockMode: "manual", stock: 150 },
-          { id: "init_alkfrei", name: "Alkoholfreies", price: 3.0, category: "Alkoholfrei", stockMode: "manual", stock: 80 },
-          { id: "init_snack", name: "Snack / Chips", price: 1.5, category: "Essen & Snacks", stockMode: "auto", stock: 100 }
-        ];
-        starterProducts.forEach((p) => {
+        STARTER_PRODUCTS.forEach((p) => {
           const { id, ...rest } = p;
           batch.set(doc(productsCol, id), rest, { merge: true });
         });
@@ -2090,6 +2328,10 @@
           renderAccountsTable();
           renderCategoriesAndProducts();
           renderCart();
+          renderJournalAndStats();
+          if (activeReceiptOrder) {
+            openReceiptModal(activeReceiptOrder);
+          }
         } else if (!snap.metadata.fromCache) {
           seedInitialData();
         }
@@ -2578,7 +2820,7 @@
     });
 
     // =========================================================
-    // BEZAHLEN & BUCHEN -> WARENKORB SOFORT AUTOMATISCH LÖSCHEN
+    // BEZAHLEN & BUCHEN
     // =========================================================
     document.getElementById("btn-pay-book").addEventListener("click", async () => {
       if (!currentUser) return;
@@ -2656,7 +2898,8 @@
     });
 
     function openReceiptModal(order) {
-      const comp = order.companySnapshot || settings.company;
+      activeReceiptOrder = order;
+      const comp = { ...settings.company, ...(order.companySnapshot || {}), ...settings.company };
       document.getElementById("rec-comp-name").textContent = comp.name || "Abi-Kassensystem";
       document.getElementById("rec-comp-addr").textContent =
         `${comp.street || ""}, ${comp.zipCity || ""}` + (comp.taxId ? ` · St.-Nr.: ${comp.taxId}` : "");
@@ -2726,7 +2969,7 @@
     }
 
     // =========================================================
-    // MANUELLE LAGERENTNAHME (ÖFTER RÜCKGÄNGIG, NUR LETZTE ENTNAHME)
+    // MANUELLE LAGERENTNAHME
     // =========================================================
     function renderManualLagerDropdown() {
       const sel = document.getElementById("ml-product");
@@ -2825,7 +3068,11 @@
 
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.getElementById(btn.dataset.closeModal).classList.remove("open");
+        const modalId = btn.dataset.closeModal;
+        document.getElementById(modalId).classList.remove("open");
+        if (modalId === "receipt-modal") {
+          activeReceiptOrder = null;
+        }
       });
     });
 
@@ -2850,6 +3097,7 @@
 
     document.querySelectorAll("[data-back-tiles]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        document.body.classList.remove("print-a4-journal");
         document.querySelectorAll(".admin-subpage").forEach((s) => s.classList.remove("active"));
         document.getElementById("admin-tiles-home").style.display = "block";
       });
@@ -3216,7 +3464,7 @@
     }
 
     // =========================================================
-    // ADMIN: HAPPY HOUR (€), RABATTE, FIRMA, KASSENBUCH & EXCEL
+    // ADMIN: HAPPY HOUR (€), RABATTE, FIRMA, KASSENBUCH, A4 & RESET
     // =========================================================
     document.getElementById("hh-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -3265,25 +3513,71 @@
 
     document.getElementById("company-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      await setDoc(
-        configDocRef,
-        {
-          company: {
-            name: document.getElementById("comp-name").value.trim(),
-            street: document.getElementById("comp-street").value.trim(),
-            zipCity: document.getElementById("comp-zip").value.trim(),
-            taxId: document.getElementById("comp-taxid").value.trim(),
-            taxMode: "kleinunternehmer",
-            footerText: document.getElementById("comp-footer").value.trim()
-          }
-        },
-        { merge: true }
-      );
-      alert("Firmendaten gespeichert.");
+      const updatedCompany = {
+        name: document.getElementById("comp-name").value.trim(),
+        street: document.getElementById("comp-street").value.trim(),
+        zipCity: document.getElementById("comp-zip").value.trim(),
+        taxId: document.getElementById("comp-taxid").value.trim(),
+        taxMode: "kleinunternehmer",
+        footerText: document.getElementById("comp-footer").value.trim()
+      };
+      settings = { ...settings, company: updatedCompany };
+      await setDoc(configDocRef, { company: updatedCompany }, { merge: true });
+      renderJournalAndStats();
+      if (activeReceiptOrder) {
+        openReceiptModal(activeReceiptOrder);
+      }
+      alert("Beleg- und Firmendaten gespeichert.");
     });
+
+    function renderA4Journal(validOrders, stornoOrders, umsatz) {
+      const comp = settings.company || {};
+      document.getElementById("a4-comp-title").textContent = comp.name || "Abi-Kassensystem";
+      document.getElementById("a4-comp-subtitle").textContent =
+        `${comp.street || ""} · ${comp.zipCity || ""}` + (comp.taxId ? ` · St.-Nr.: ${comp.taxId}` : "");
+      document.getElementById("a4-generated-at").textContent =
+        `Stand: ${new Date().toLocaleDateString("de-DE")} ${new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+
+      document.getElementById("a4-kpi-count").textContent = String(validOrders.length);
+      document.getElementById("a4-kpi-storno").textContent = String(stornoOrders.length);
+      document.getElementById("a4-kpi-revenue").textContent = formatEUR(umsatz);
+
+      document.getElementById("a4-footer-company").textContent =
+        `${comp.name || "Abi-Kassensystem"}${comp.footerText ? ` · ${comp.footerText}` : ""}`;
+
+      const rowsChrono = [...orders].reverse();
+      document.getElementById("a4-journal-tbody").innerHTML =
+        rowsChrono.length === 0
+          ? `<tr><td colspan="6" style="text-align:center; color:#6B7280; padding:14px;">Keine Buchungen vorhanden.</td></tr>`
+          : rowsChrono
+              .map((o) => {
+                const posStr = (o.items || []).map((i) => `${i.qty}× ${i.name}`).join(", ");
+                const hh = Number(o.happyHourAmount || 0);
+                const disc = Number(o.manualDiscountAmount ?? o.discountAmount ?? 0);
+                const rabStr = [
+                  hh > 0 ? `HH -${formatEUR(hh)}` : "",
+                  disc > 0 ? `Rab. -${formatEUR(disc)}` : ""
+                ]
+                  .filter(Boolean)
+                  .join(" / ") || "–";
+
+                return `
+                  <tr class="${o.storniert ? "a4-storno" : ""}">
+                    <td><strong>${esc(o.bonNr)}</strong></td>
+                    <td>${esc(o.dateStr || "")}<br/>${esc(o.timeStr || "")}</td>
+                    <td>${esc(o.cashierId || "–")}</td>
+                    <td>${esc(posStr)}${o.storniert ? " (Storno)" : ""}</td>
+                    <td>${esc(rabStr)}</td>
+                    <td style="text-align:right;"><strong>${formatEUR(o.total)}</strong></td>
+                  </tr>
+                `;
+              })
+              .join("");
+    }
 
     function renderJournalAndStats() {
       const valid = orders.filter((o) => !o.storniert);
+      const stornoList = orders.filter((o) => !!o.storniert);
       const umsatz = valid.reduce((s, o) => s + Number(o.total || 0), 0);
       document.getElementById("admin-live-revenue").textContent =
         umsatz.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(",", ".") + " €";
@@ -3333,6 +3627,8 @@
         });
       });
 
+      renderA4Journal(valid, stornoList, umsatz);
+
       const map = {};
       valid.forEach((o) => {
         (o.items || []).forEach((i) => {
@@ -3358,7 +3654,24 @@
               .join("");
     }
 
-    document.getElementById("btn-export-xlsx").addEventListener("click", () => {
+    document.getElementById("btn-toggle-a4-sheet").addEventListener("click", () => {
+      const wrap = document.getElementById("a4-journal-wrapper");
+      const btn = document.getElementById("btn-toggle-a4-sheet");
+      const isOpen = wrap.classList.toggle("active");
+      btn.textContent = isOpen ? "DIN-A4 Tabelle ausblenden" : "DIN-A4 Tabelle anzeigen";
+    });
+
+    document.getElementById("btn-print-a4-sheet").addEventListener("click", () => {
+      document.getElementById("a4-journal-wrapper").classList.add("active");
+      document.getElementById("btn-toggle-a4-sheet").textContent = "DIN-A4 Tabelle ausblenden";
+      document.body.classList.add("print-a4-journal");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("print-a4-journal");
+      }, 400);
+    });
+
+    function exportJournalXlsx() {
       if (typeof XLSX === "undefined") return;
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(
@@ -3391,6 +3704,18 @@
         "Lagerbestand"
       );
       XLSX.writeFile(wb, `Abi_Kassenbuch_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    document.getElementById("btn-journal-export-xlsx").addEventListener("click", exportJournalXlsx);
+    document.getElementById("btn-export-xlsx").addEventListener("click", exportJournalXlsx);
+
+    document.getElementById("btn-save-cloud-now").addEventListener("click", async () => {
+      try {
+        await setDoc(configDocRef, { ...settings, initialized: true }, { merge: true });
+        alert("Aktuelle Konfiguration in der Cloud gespeichert.");
+      } catch (err) {
+        alert("Fehler beim Speichern: " + err.message);
+      }
     });
 
     document.getElementById("btn-export-json").addEventListener("click", () => {
@@ -3401,6 +3726,44 @@
       a.href = URL.createObjectURL(blob);
       a.download = `Abi_Kasse_Backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
+    });
+
+    document.getElementById("btn-system-reset").addEventListener("click", async () => {
+      if (!confirm("Systemreset wirklich durchführen? Alle Buchungen, Lagerbewegungen, Produkte und Einstellungen werden zurückgesetzt.")) {
+        return;
+      }
+
+      try {
+        const [prodSnap, discSnap, ordSnap, logSnap] = await Promise.all([
+          getDocs(productsCol),
+          getDocs(discountsCol),
+          getDocs(ordersCol),
+          getDocs(lagerLogsCol)
+        ]);
+
+        const batch = writeBatch(db);
+        prodSnap.forEach((d) => batch.delete(d.ref));
+        discSnap.forEach((d) => batch.delete(d.ref));
+        ordSnap.forEach((d) => batch.delete(d.ref));
+        logSnap.forEach((d) => batch.delete(d.ref));
+
+        const freshSettings = createDefaultSettings();
+        batch.set(configDocRef, { ...freshSettings, initialized: true });
+
+        STARTER_PRODUCTS.forEach((p) => {
+          const { id, ...rest } = p;
+          batch.set(doc(productsCol, id), rest);
+        });
+        batch.set(doc(discountsCol, "init_helfer"), { name: "Helfer-Rabatt (50 %)", type: "percent", value: 50 });
+
+        await batch.commit();
+        clearCurrentCart();
+        settings = { ...freshSettings, initialized: true };
+        applyPermissionsAndStatusUI();
+        alert("Systemreset abgeschlossen.");
+      } catch (err) {
+        alert("Fehler beim Systemreset: " + err.message);
+      }
     });
   </script>
 </body>
