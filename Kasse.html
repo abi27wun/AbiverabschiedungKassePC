@@ -847,7 +847,7 @@
 
     .admin-tiles-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 16px;
     }
 
@@ -1003,6 +1003,21 @@
 
     .btn-primary-blue:hover {
       background: var(--blue-hover);
+    }
+
+    .btn-success-solid {
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: none;
+      background: var(--green-dark);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-success-solid:hover {
+      background: #15803D;
     }
 
     .btn-danger-solid {
@@ -1293,16 +1308,23 @@
       margin: 8px 0;
     }
 
-    #qrcode-box,
-    #qr-popup-canvas {
+    .qr-render-box {
       display: flex;
+      align-items: center;
       justify-content: center;
       margin: 12px auto 6px;
       padding: 8px;
       background: #FFFFFF;
       border: 1px solid var(--border);
       border-radius: 10px;
+      min-width: 156px;
+      min-height: 156px;
       width: fit-content;
+    }
+
+    .qr-render-box canvas,
+    .qr-render-box img {
+      display: block !important;
     }
 
     @page {
@@ -1530,6 +1552,11 @@
             <div class="admin-tile-title">Kassenbuch</div>
           </div>
 
+          <div class="admin-tile-card" data-subpage="sub-archive">
+            <div class="admin-tile-icon">🗄️</div>
+            <div class="admin-tile-title">Kassenbuch-Archiv</div>
+          </div>
+
           <div class="admin-tile-card" data-subpage="sub-stats">
             <div class="admin-tile-icon">📊</div>
             <div class="admin-tile-title">Verkaufsstatistik</div>
@@ -1655,8 +1682,9 @@
       <div id="sub-journal" class="admin-subpage">
         <div class="subpage-header no-print">
           <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
-          <h2 style="font-size:18px;">📒 Kassenbuch &amp; Storno</h2>
+          <h2 style="font-size:18px;">📒 Kassenbuch &amp; Veranstaltungsabschluss</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-success-solid" id="btn-open-close-event-modal">✓ Veranstaltungsabschluss</button>
             <button type="button" class="btn-primary-blue" id="btn-journal-export-xlsx">Kassenbuch (.xlsx) herunterladen</button>
             <button type="button" class="btn-outline" id="btn-toggle-a4-sheet">DIN-A4 Tabelle anzeigen</button>
             <button type="button" class="btn-outline" id="btn-print-a4-sheet">DIN A4 Hochkant Drucken / PDF</button>
@@ -1729,6 +1757,99 @@
               <span id="a4-footer-company"></span>
               <span>Kleinunternehmerregelung · Keine Umsatzsteuer ausgewiesen</span>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBPAGE: KASSENBUCH-ARCHIV -->
+      <div id="sub-archive" class="admin-subpage no-print">
+        <div class="subpage-header">
+          <button type="button" class="btn-back-tiles" data-back-tiles>‹ Zurück zur Admin-Übersicht</button>
+          <h2 style="font-size:18px;">🗄️ Kassenbuch-Archiv (Abgeschlossene Veranstaltungen)</h2>
+        </div>
+
+        <div class="panel-card">
+          <h2>Archivierte Endkassenbücher</h2>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+            Hier findest du alle Veranstaltungen, für die ein Abschluss durchgeführt wurde. Du kannst jedes Endkassenbuch einsehen, als Excel-Datei exportieren oder als DIN-A4-Bogen drucken.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Veranstaltung</th>
+                  <th>Abgeschlossen am</th>
+                  <th>Erstellt von</th>
+                  <th>Gültige Belege</th>
+                  <th>Stornos</th>
+                  <th>Endumsatz</th>
+                  <th>Aktionen</th>
+                </tr>
+              </thead>
+              <tbody id="archive-tbody" class="tabular"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card" id="archive-detail-panel" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <div>
+              <h2 id="archive-detail-title" style="margin-bottom:2px;">Endkassenbuch</h2>
+              <div id="archive-detail-meta" style="font-size:12.5px; color:var(--text-muted);"></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-primary-blue" id="btn-archive-export-xlsx">Archiv (.xlsx) herunterladen</button>
+              <button type="button" class="btn-outline" id="btn-archive-print-a4">DIN A4 Drucken / PDF</button>
+              <button type="button" class="btn-outline" id="btn-close-archive-detail">Schließen</button>
+            </div>
+          </div>
+
+          <div class="a4-summary-strip" style="margin-bottom:16px;">
+            <div class="a4-kpi">
+              <div class="a4-kpi-label">Gültige Belege</div>
+              <div class="a4-kpi-val" id="arch-kpi-valid">0</div>
+            </div>
+            <div class="a4-kpi">
+              <div class="a4-kpi-label">Stornierte Belege</div>
+              <div class="a4-kpi-val" id="arch-kpi-storno">0</div>
+            </div>
+            <div class="a4-kpi">
+              <div class="a4-kpi-label">Endumsatz</div>
+              <div class="a4-kpi-val" id="arch-kpi-revenue">0,00 €</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:14.5px; font-weight:700; margin-bottom:8px;">Verkaufsübersicht</h3>
+          <div class="table-scroll" style="margin-bottom:18px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produkt</th>
+                  <th>Kategorie</th>
+                  <th>Menge</th>
+                  <th>Umsatz</th>
+                </tr>
+              </thead>
+              <tbody id="archive-stats-tbody" class="tabular"></tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:14.5px; font-weight:700; margin-bottom:8px;">Einzelbelege</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Beleg-Nr.</th>
+                  <th>Zeit</th>
+                  <th>Bediener</th>
+                  <th>Positionen</th>
+                  <th>Gesamt</th>
+                  <th>Status</th>
+                  <th>Aktion</th>
+                </tr>
+              </thead>
+              <tbody id="archive-orders-tbody" class="tabular"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -2044,7 +2165,7 @@
 
       <div class="receipt-box tabular" id="rec-body" style="text-align:left;"></div>
 
-      <div id="qrcode-box"></div>
+      <div id="qrcode-box" class="qr-render-box"></div>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">
         QR-Code für digitalen Belegnachweis
       </div>
@@ -2069,11 +2190,41 @@
       <div id="qr-popup-title" style="font-size:16px; font-weight:700; margin-bottom:2px;"></div>
       <div id="qr-popup-meta" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
 
-      <div id="qr-popup-canvas"></div>
+      <div id="qr-popup-canvas" class="qr-render-box"></div>
 
       <div id="qr-popup-total" class="tabular" style="font-size:20px; font-weight:700; margin-bottom:14px;"></div>
 
       <button type="button" class="btn-primary-blue" style="width:100%;" data-close-modal="qr-popup-modal">QR-Fenster schließen</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 5: VERANSTALTUNGSABSCHLUSS
+       ========================================================= -->
+  <div class="modal-overlay" id="close-event-modal" style="z-index:260;">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-head">
+        <h3>✓ Veranstaltungsabschluss</h3>
+        <button type="button" class="modal-close-x" data-close-modal="close-event-modal">×</button>
+      </div>
+
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+        Das aktuelle Kassenbuch wird als abgeschlossenes Endkassenbuch im <strong>Kassenbuch-Archiv</strong> gespeichert. Danach wird das Live-Kassenbuch auf <strong>0,00 €</strong> zurückgesetzt.
+      </p>
+
+      <form id="close-event-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="field">
+          <label for="event-close-name">Name der Veranstaltung</label>
+          <input type="text" id="event-close-name" placeholder="z. B. Weihnachtsmarkt Wunsiedel Tag 1" required />
+        </div>
+
+        <div class="receipt-box tabular" id="close-event-summary" style="margin:2px 0;"></div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:4px;">
+          <button type="button" class="btn-outline" data-close-modal="close-event-modal">Abbrechen</button>
+          <button type="submit" class="btn-success-solid">Abschließen &amp; Archivieren</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2130,6 +2281,7 @@
     const discountsCol = collection(db, "kasse_apple_v3", "daten", "rabatte");
     const ordersCol = collection(db, "kasse_apple_v3", "daten", "buchungen");
     const lagerLogsCol = collection(db, "kasse_apple_v3", "daten", "lager_logs");
+    const archiveCol = collection(db, "kasse_apple_v3", "daten", "archiv");
 
     const DEFAULT_ROLES = [
       {
@@ -2178,6 +2330,8 @@
     let discounts = [];
     let orders = [];
     let lagerLogs = [];
+    let archivedEvents = [];
+    let selectedArchiveEntry = null;
     let initialSeedStarted = false;
 
     const createDefaultSettings = () => ({
@@ -2372,6 +2526,19 @@
         renderManualLagerHistory();
       },
       (err) => console.warn("LagerLogs Listener:", err.message)
+    );
+
+    onSnapshot(
+      query(archiveCol, orderBy("closedAtMs", "desc")),
+      (snap) => {
+        archivedEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderArchiveTable();
+        if (selectedArchiveEntry) {
+          const updated = archivedEvents.find((a) => a.id === selectedArchiveEntry.id);
+          if (updated) renderArchiveDetail(updated);
+        }
+      },
+      (err) => console.warn("Archiv Listener:", err.message)
     );
 
     // =========================================================
@@ -2895,9 +3062,80 @@
       openReceiptModal(savedOrder);
     });
 
-    function buildSafeQrText(order, comp) {
-      const rawQrText = `${order.bonNr || "BON"} | ${comp.name || "Kasse"} | ${order.dateStr || ""} ${order.timeStr || ""} | ${Number(order.total || 0).toFixed(2)} EUR`;
-      return String(rawQrText).slice(0, 240);
+    function toAsciiQrPayload(order, comp) {
+      const cleanStr = (v) =>
+        String(v ?? "")
+          .replace(/ä/g, "ae")
+          .replace(/ö/g, "oe")
+          .replace(/ü/g, "ue")
+          .replace(/Ä/g, "Ae")
+          .replace(/Ö/g, "Oe")
+          .replace(/Ü/g, "Ue")
+          .replace(/ß/g, "ss")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^\x20-\x7E]/g, " ")
+          .trim();
+
+      const bon = cleanStr(order?.bonNr || "BON-0001");
+      const firma = cleanStr(comp?.name || "Abi-Kasse");
+      const dt = cleanStr(`${order?.dateStr || ""} ${order?.timeStr || ""}`);
+      const sum = `${Number(order?.total || 0).toFixed(2)} EUR`;
+      return `${bon}|${firma}|${dt}|${sum}`.slice(0, 180);
+    }
+
+    function renderQrIntoContainer(containerEl, payload, size) {
+      if (!containerEl) return;
+      containerEl.innerHTML = "";
+      const text = payload || "BON-0001|0.00 EUR";
+
+      if (typeof QRCode !== "undefined") {
+        try {
+          const tempHost = document.createElement("div");
+          tempHost.style.position = "fixed";
+          tempHost.style.left = "-9999px";
+          document.body.appendChild(tempHost);
+
+          new QRCode(tempHost, {
+            text,
+            width: size,
+            height: size,
+            colorDark: "#111827",
+            colorLight: "#FFFFFF",
+            correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : 1
+          });
+
+          const canvas = tempHost.querySelector("canvas");
+          const img = tempHost.querySelector("img");
+
+          if (canvas && typeof canvas.toDataURL === "function") {
+            const outImg = document.createElement("img");
+            outImg.src = canvas.toDataURL("image/png");
+            outImg.width = size;
+            outImg.height = size;
+            outImg.alt = "QR-Code";
+            outImg.style.width = `${size}px`;
+            outImg.style.height = `${size}px`;
+            containerEl.appendChild(outImg);
+          } else if (img && img.src) {
+            const outImg = document.createElement("img");
+            outImg.src = img.src;
+            outImg.width = size;
+            outImg.height = size;
+            outImg.alt = "QR-Code";
+            outImg.style.width = `${size}px`;
+            outImg.style.height = `${size}px`;
+            containerEl.appendChild(outImg);
+          }
+
+          tempHost.remove();
+          if (containerEl.childNodes.length > 0) return;
+        } catch (err) {
+          console.warn("QRCode-Render Hinweis:", err);
+        }
+      }
+
+      containerEl.innerHTML = `<div style="font-size:11px; color:#374151; max-width:${size}px; word-break:break-all; text-align:center;">${esc(text)}</div>`;
     }
 
     function openReceiptModal(order) {
@@ -2957,21 +3195,7 @@
       `;
 
       const qrBox = document.getElementById("qrcode-box");
-      qrBox.innerHTML = "";
-      if (typeof QRCode !== "undefined") {
-        try {
-          new QRCode(qrBox, {
-            text: buildSafeQrText(order, comp),
-            width: 140,
-            height: 140,
-            colorDark: "#111827",
-            colorLight: "#FFFFFF"
-          });
-        } catch (qrErr) {
-          console.warn("QR-Code konnte nicht erzeugt werden:", qrErr);
-          qrBox.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">${esc(order.bonNr || "")} · ${formatEUR(order.total)}</span>`;
-        }
-      }
+      renderQrIntoContainer(qrBox, toAsciiQrPayload(order, comp), 140);
 
       document.getElementById("receipt-modal").classList.add("open");
     }
@@ -2987,22 +3211,7 @@
         `${activeReceiptOrder.bonNr || "BON"} · ${activeReceiptOrder.dateStr || ""} ${activeReceiptOrder.timeStr || ""}`;
       document.getElementById("qr-popup-total").textContent = formatEUR(activeReceiptOrder.total);
 
-      canvasBox.innerHTML = "";
-      if (typeof QRCode !== "undefined") {
-        try {
-          new QRCode(canvasBox, {
-            text: buildSafeQrText(activeReceiptOrder, comp),
-            width: 210,
-            height: 210,
-            colorDark: "#111827",
-            colorLight: "#FFFFFF"
-          });
-        } catch (err) {
-          console.warn("QR-Code konnte im separaten Fenster nicht erzeugt werden:", err);
-          canvasBox.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">${esc(activeReceiptOrder.bonNr || "")} · ${formatEUR(activeReceiptOrder.total)}</span>`;
-        }
-      }
-
+      renderQrIntoContainer(canvasBox, toAsciiQrPayload(activeReceiptOrder, comp), 210);
       popup.classList.add("open");
     });
 
@@ -3502,7 +3711,7 @@
     }
 
     // =========================================================
-    // ADMIN: HAPPY HOUR (€), RABATTE, FIRMA, KASSENBUCH, A4 & RESET
+    // ADMIN: HAPPY HOUR (€), RABATTE, FIRMA, KASSENBUCH, ARCHIV, A4 & RESET
     // =========================================================
     document.getElementById("hh-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -3568,26 +3777,11 @@
       alert("Beleg- und Firmendaten gespeichert.");
     });
 
-    function renderA4Journal(validOrders, stornoOrders, umsatz) {
-      const comp = settings.company || {};
-      document.getElementById("a4-comp-title").textContent = comp.name || "Abi-Kassensystem";
-      document.getElementById("a4-comp-subtitle").textContent =
-        `${comp.street || ""} · ${comp.zipCity || ""}` + (comp.taxId ? ` · St.-Nr.: ${comp.taxId}` : "");
-      document.getElementById("a4-generated-at").textContent =
-        `Stand: ${new Date().toLocaleDateString("de-DE")} ${new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
-
-      document.getElementById("a4-kpi-count").textContent = String(validOrders.length);
-      document.getElementById("a4-kpi-storno").textContent = String(stornoOrders.length);
-      document.getElementById("a4-kpi-revenue").textContent = formatEUR(umsatz);
-
-      document.getElementById("a4-footer-company").textContent =
-        `${comp.name || "Abi-Kassensystem"}${comp.footerText ? ` · ${comp.footerText}` : ""}`;
-
-      const rowsChrono = [...orders].reverse();
-      document.getElementById("a4-journal-tbody").innerHTML =
-        rowsChrono.length === 0
+    function buildJournalHtmlPayload({ title, subtitle, generatedAt, validCount, stornoCount, revenue, rows, footerCompany }) {
+      const tableRowsHtml =
+        rows.length === 0
           ? `<tr><td colspan="6" style="text-align:center; color:#6B7280; padding:14px;">Keine Buchungen vorhanden.</td></tr>`
-          : rowsChrono
+          : rows
               .map((o) => {
                 const posStr = (o.items || []).map((i) => `${i.qty}× ${i.name}`).join(", ");
                 const hh = Number(o.happyHourAmount || 0);
@@ -3611,6 +3805,171 @@
                 `;
               })
               .join("");
+
+      return `
+        <div class="a4-header">
+          <div>
+            <div class="a4-title">${esc(title)}</div>
+            <div class="a4-sub">${esc(subtitle)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px; font-weight:700;">DIN A4 · Hochkant</div>
+            <div class="a4-sub">${esc(generatedAt)}</div>
+          </div>
+        </div>
+
+        <div class="a4-summary-strip">
+          <div class="a4-kpi">
+            <div class="a4-kpi-label">Gültige Belege</div>
+            <div class="a4-kpi-val">${esc(String(validCount))}</div>
+          </div>
+          <div class="a4-kpi">
+            <div class="a4-kpi-label">Stornierte Belege</div>
+            <div class="a4-kpi-val">${esc(String(stornoCount))}</div>
+          </div>
+          <div class="a4-kpi">
+            <div class="a4-kpi-label">Gesamtumsatz (Kleinunternehmen)</div>
+            <div class="a4-kpi-val">${esc(formatEUR(revenue))}</div>
+          </div>
+        </div>
+
+        <table class="a4-table">
+          <thead>
+            <tr>
+              <th style="width:11%;">Beleg</th>
+              <th style="width:13%;">Zeit</th>
+              <th style="width:11%;">Nutzer</th>
+              <th style="width:35%;">Positionen</th>
+              <th style="width:14%;">Rabatte</th>
+              <th style="width:16%; text-align:right;">Gesamt</th>
+            </tr>
+          </thead>
+          <tbody>${tableRowsHtml}</tbody>
+        </table>
+
+        <div class="a4-footer-note">
+          <span>${esc(footerCompany)}</span>
+          <span>Kleinunternehmerregelung · Keine Umsatzsteuer ausgewiesen</span>
+        </div>
+      `;
+    }
+
+    function openA4PrintWindow(sheetHtml, windowTitle) {
+      const printWin = window.open("", "_blank", "width=900,height=1100");
+      if (!printWin) {
+        alert("Bitte Pop-ups für diese Seite in Safari erlauben, um das Kassenbuch zu drucken.");
+        return;
+      }
+
+      printWin.document.open();
+      printWin.document.write(`<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>${esc(windowTitle)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      color: #111827;
+      background: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .a4-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid #111827;
+      margin-bottom: 12px;
+    }
+    .a4-title { font-size: 18px; font-weight: 700; }
+    .a4-sub { font-size: 11px; color: #6B7280; margin-top: 2px; }
+    .a4-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .a4-kpi {
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .a4-kpi-label { font-size: 10px; color: #6B7280; font-weight: 600; }
+    .a4-kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .a4-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      table-layout: fixed;
+    }
+    .a4-table th {
+      background: #F5F5F7;
+      color: #111827;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 6px;
+      border-top: 1px solid #D1D5DB;
+      border-bottom: 1.5px solid #111827;
+    }
+    .a4-table td {
+      padding: 6px;
+      border-bottom: 1px solid #E5E7EB;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    .a4-table tr.a4-storno td {
+      color: #9CA3AF;
+      text-decoration: line-through;
+    }
+    .a4-footer-note {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #E5E7EB;
+      font-size: 10px;
+      color: #6B7280;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>${sheetHtml}</body>
+</html>`);
+      printWin.document.close();
+
+      const runner = printWin.document.createElement("script");
+      runner.textContent = `
+        window.addEventListener("load", function () {
+          setTimeout(function () {
+            window.focus();
+            window.print();
+          }, 250);
+        });
+      `;
+      printWin.document.body.appendChild(runner);
+    }
+
+    function renderA4Journal(validOrders, stornoOrders, umsatz) {
+      const comp = settings.company || {};
+      const rowsChrono = [...orders].reverse();
+      const html = buildJournalHtmlPayload({
+        title: comp.name || "Abi-Kassensystem",
+        subtitle: `${comp.street || ""} · ${comp.zipCity || ""}` + (comp.taxId ? ` · St.-Nr.: ${comp.taxId}` : ""),
+        generatedAt: `Stand: ${new Date().toLocaleDateString("de-DE")} ${new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`,
+        validCount: validOrders.length,
+        stornoCount: stornoOrders.length,
+        revenue: umsatz,
+        rows: rowsChrono,
+        footerCompany: `${comp.name || "Abi-Kassensystem"}${comp.footerText ? ` · ${comp.footerText}` : ""}`
+      });
+      document.getElementById("a4-journal-sheet").innerHTML = html;
     }
 
     function renderJournalAndStats() {
@@ -3692,6 +4051,254 @@
               .join("");
     }
 
+    // =========================================================
+    // VERANSTALTUNGSABSCHLUSS & KASSENBUCH-ARCHIV
+    // =========================================================
+    document.getElementById("btn-open-close-event-modal").addEventListener("click", () => {
+      const valid = orders.filter((o) => !o.storniert);
+      const stornoCount = orders.filter((o) => !!o.storniert).length;
+      const umsatz = valid.reduce((s, o) => s + Number(o.total || 0), 0);
+
+      document.getElementById("close-event-summary").innerHTML = `
+        <div class="receipt-row"><span>Belege gesamt:</span><strong>${orders.length} (${valid.length} gültig, ${stornoCount} Storno)</strong></div>
+        <div class="receipt-row"><span>Endumsatz Live-Kasse:</span><strong>${formatEUR(umsatz)}</strong></div>
+      `;
+      document.getElementById("event-close-name").value = "";
+      document.getElementById("close-event-modal").classList.add("open");
+      setTimeout(() => document.getElementById("event-close-name").focus(), 50);
+    });
+
+    document.getElementById("close-event-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const eventName = document.getElementById("event-close-name").value.trim();
+      if (!eventName) return;
+
+      const now = new Date();
+      const valid = orders.filter((o) => !o.storniert);
+      const stornoList = orders.filter((o) => !!o.storniert);
+      const umsatz = valid.reduce((s, o) => s + Number(o.total || 0), 0);
+
+      const statsMap = {};
+      valid.forEach((o) => {
+        (o.items || []).forEach((i) => {
+          if (!statsMap[i.name]) statsMap[i.name] = { name: i.name, category: i.category || "–", qty: 0, rev: 0 };
+          statsMap[i.name].qty += Number(i.qty || 0);
+          statsMap[i.name].rev += Number(i.price || 0) * Number(i.qty || 0);
+        });
+      });
+
+      const archiveRecord = {
+        eventName,
+        closedAtMs: now.getTime(),
+        closedDateStr: now.toLocaleDateString("de-DE"),
+        closedTimeStr: now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        closedBy: currentUser?.id || "admin",
+        companySnapshot: { ...(settings.company || {}) },
+        totalOrdersCount: orders.length,
+        validOrdersCount: valid.length,
+        stornoOrdersCount: stornoList.length,
+        revenue: Number(umsatz),
+        stats: Object.values(statsMap).sort((a, b) => b.rev - a.rev),
+        orders: orders.map((o) => ({ ...o }))
+      };
+
+      try {
+        const [ordSnap, logSnap] = await Promise.all([getDocs(ordersCol), getDocs(lagerLogsCol)]);
+        const batch = writeBatch(db);
+        const newArchiveRef = doc(archiveCol);
+        batch.set(newArchiveRef, archiveRecord);
+
+        ordSnap.forEach((d) => batch.delete(d.ref));
+        logSnap.forEach((d) => batch.delete(d.ref));
+
+        await batch.commit();
+
+        orders = [];
+        lagerLogs = [];
+        selectedArchiveEntry = { id: newArchiveRef.id, ...archiveRecord };
+        document.getElementById("btn-last-receipt").classList.remove("has-order");
+        document.getElementById("close-event-modal").classList.remove("open");
+        renderJournalAndStats();
+        renderAdminLagerLogs();
+        renderManualLagerHistory();
+        alert(`Veranstaltung "${eventName}" abgeschlossen. Das Live-Kassenbuch steht wieder auf 0,00 €.`);
+      } catch (err) {
+        console.error("Fehler beim Veranstaltungsabschluss:", err);
+        alert("Abschluss fehlgeschlagen: " + err.message);
+      }
+    });
+
+    function renderArchiveTable() {
+      const tbody = document.getElementById("archive-tbody");
+      if (!tbody) return;
+
+      tbody.innerHTML =
+        archivedEvents.length === 0
+          ? `<tr><td colspan="7" style="color:var(--text-muted);">Noch keine abgeschlossenen Veranstaltungen im Archiv.</td></tr>`
+          : archivedEvents
+              .map(
+                (a) => `
+                <tr>
+                  <td><strong>${esc(a.eventName)}</strong></td>
+                  <td>${esc(a.closedDateStr || "")}, ${esc(a.closedTimeStr || "")}</td>
+                  <td>${esc(a.closedBy || "–")}</td>
+                  <td>${Number(a.validOrdersCount || 0)}</td>
+                  <td>${Number(a.stornoOrdersCount || 0)}</td>
+                  <td><strong>${formatEUR(a.revenue || 0)}</strong></td>
+                  <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="sm-btn" data-open-arch="${esc(a.id)}">Öffnen</button>
+                    <button type="button" class="sm-btn" data-print-arch="${esc(a.id)}">DIN A4</button>
+                    <button type="button" class="sm-btn" data-xlsx-arch="${esc(a.id)}">.xlsx</button>
+                  </td>
+                </tr>`
+              )
+              .join("");
+
+      tbody.querySelectorAll("[data-open-arch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const entry = archivedEvents.find((x) => x.id === btn.dataset.openArch);
+          if (entry) renderArchiveDetail(entry);
+        });
+      });
+
+      tbody.querySelectorAll("[data-print-arch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const entry = archivedEvents.find((x) => x.id === btn.dataset.printArch);
+          if (entry) printArchivedEventA4(entry);
+        });
+      });
+
+      tbody.querySelectorAll("[data-xlsx-arch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const entry = archivedEvents.find((x) => x.id === btn.dataset.xlsxArch);
+          if (entry) exportArchivedEventXlsx(entry);
+        });
+      });
+    }
+
+    function renderArchiveDetail(entry) {
+      selectedArchiveEntry = entry;
+      const panel = document.getElementById("archive-detail-panel");
+      panel.style.display = "block";
+
+      document.getElementById("archive-detail-title").textContent = `Endkassenbuch: ${entry.eventName}`;
+      document.getElementById("archive-detail-meta").textContent =
+        `Abgeschlossen am ${entry.closedDateStr || ""} um ${entry.closedTimeStr || ""} · Bediener: ${entry.closedBy || "–"}`;
+
+      document.getElementById("arch-kpi-valid").textContent = String(Number(entry.validOrdersCount || 0));
+      document.getElementById("arch-kpi-storno").textContent = String(Number(entry.stornoOrdersCount || 0));
+      document.getElementById("arch-kpi-revenue").textContent = formatEUR(entry.revenue || 0);
+
+      const statsRows = entry.stats || [];
+      document.getElementById("archive-stats-tbody").innerHTML =
+        statsRows.length === 0
+          ? `<tr><td colspan="4" style="color:var(--text-muted);">Keine Verkaufsdaten vorhanden.</td></tr>`
+          : statsRows
+              .map(
+                (s) => `
+                <tr>
+                  <td><strong>${esc(s.name)}</strong></td>
+                  <td>${esc(s.category || "–")}</td>
+                  <td>${Number(s.qty || 0)} Stk.</td>
+                  <td><strong>${formatEUR(s.rev || 0)}</strong></td>
+                </tr>`
+              )
+              .join("");
+
+      const ordRows = entry.orders || [];
+      document.getElementById("archive-orders-tbody").innerHTML =
+        ordRows.length === 0
+          ? `<tr><td colspan="7" style="color:var(--text-muted);">Keine Belege vorhanden.</td></tr>`
+          : ordRows
+              .map((o, idx) => {
+                const posStr = (o.items || []).map((i) => `${i.qty}× ${i.name}`).join(", ");
+                return `
+                  <tr style="${o.storniert ? "opacity:0.5;" : ""}">
+                    <td><strong>${esc(o.bonNr)}</strong></td>
+                    <td>${esc(o.timeStr || "")}</td>
+                    <td>${esc(o.cashierId || "–")}</td>
+                    <td>${esc(posStr)}</td>
+                    <td><strong>${formatEUR(o.total)}</strong></td>
+                    <td>${o.storniert ? `<span class="tag tag-red">Storniert</span>` : `<span class="tag tag-green">Bezahlt</span>`}</td>
+                    <td><button type="button" class="sm-btn" data-arch-bon-idx="${idx}">Beleg</button></td>
+                  </tr>`;
+              })
+              .join("");
+
+      document.querySelectorAll("[data-arch-bon-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = parseInt(btn.dataset.archBonIdx, 10);
+          const ord = (entry.orders || [])[idx];
+          if (ord) openReceiptModal(ord);
+        });
+      });
+    }
+
+    function printArchivedEventA4(entry) {
+      const comp = { ...(entry.companySnapshot || {}), ...(settings.company || {}) };
+      const rowsChrono = [...(entry.orders || [])].reverse();
+      const html = buildJournalHtmlPayload({
+        title: `${comp.name || "Abi-Kassensystem"} – ${entry.eventName}`,
+        subtitle: `${comp.street || ""} · ${comp.zipCity || ""}` + (comp.taxId ? ` · St.-Nr.: ${comp.taxId}` : ""),
+        generatedAt: `Abschluss: ${entry.closedDateStr || ""} ${entry.closedTimeStr || ""}`,
+        validCount: Number(entry.validOrdersCount || 0),
+        stornoCount: Number(entry.stornoOrdersCount || 0),
+        revenue: Number(entry.revenue || 0),
+        rows: rowsChrono,
+        footerCompany: `${comp.name || "Abi-Kassensystem"}${comp.footerText ? ` · ${comp.footerText}` : ""}`
+      });
+      openA4PrintWindow(html, `Kassenbuch – ${entry.eventName}`);
+    }
+
+    function exportArchivedEventXlsx(entry) {
+      if (typeof XLSX === "undefined" || !entry) return;
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.json_to_sheet(
+          (entry.orders || []).map((o) => ({
+            "Beleg-Nr.": o.bonNr,
+            Datum: o.dateStr,
+            Uhrzeit: o.timeStr,
+            Bediener: o.cashierId || "",
+            Positionen: (o.items || []).map((i) => `${i.qty}x ${i.name}`).join("; "),
+            "Happy Hour (€)": Number(o.happyHourAmount || 0),
+            "Rabatt (€)": Number(o.manualDiscountAmount ?? o.discountAmount ?? 0),
+            "Gesamt (€)": Number(o.total || 0),
+            Status: o.storniert ? "Storniert" : "Bezahlt"
+          }))
+        ),
+        "Kassenbuch"
+      );
+      XLSX.utils.book_append_sheet(
+        wb,
+        XLSX.utils.json_to_sheet(
+          (entry.stats || []).map((s) => ({
+            Produkt: s.name,
+            Kategorie: s.category || "",
+            Menge: Number(s.qty || 0),
+            "Umsatz (€)": Number(s.rev || 0)
+          }))
+        ),
+        "Statistik"
+      );
+      const safeName = String(entry.eventName || "Veranstaltung").replace(/[^a-zA-Z0-9_-]/g, "_");
+      XLSX.writeFile(wb, `Archiv_${safeName}_${entry.closedDateStr || "Abschluss"}.xlsx`);
+    }
+
+    document.getElementById("btn-close-archive-detail").addEventListener("click", () => {
+      selectedArchiveEntry = null;
+      document.getElementById("archive-detail-panel").style.display = "none";
+    });
+
+    document.getElementById("btn-archive-print-a4").addEventListener("click", () => {
+      if (selectedArchiveEntry) printArchivedEventA4(selectedArchiveEntry);
+    });
+
+    document.getElementById("btn-archive-export-xlsx").addEventListener("click", () => {
+      if (selectedArchiveEntry) exportArchivedEventXlsx(selectedArchiveEntry);
+    });
+
     document.getElementById("btn-toggle-a4-sheet").addEventListener("click", () => {
       const wrap = document.getElementById("a4-journal-wrapper");
       const btn = document.getElementById("btn-toggle-a4-sheet");
@@ -3702,108 +4309,9 @@
     document.getElementById("btn-print-a4-sheet").addEventListener("click", () => {
       const sheet = document.getElementById("a4-journal-sheet");
       if (!sheet) return;
-
       document.getElementById("a4-journal-wrapper").classList.add("active");
       document.getElementById("btn-toggle-a4-sheet").textContent = "DIN-A4 Tabelle ausblenden";
-
-      const printWin = window.open("", "_blank", "width=900,height=1100");
-      if (!printWin) {
-        alert("Bitte Pop-ups für diese Seite in Safari erlauben, um das Kassenbuch zu drucken.");
-        return;
-      }
-
-      printWin.document.open();
-      printWin.document.write(`<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8" />
-  <title>Kassenbuch – DIN A4</title>
-  <style>
-    @page { size: A4 portrait; margin: 12mm; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-      color: #111827;
-      background: #FFFFFF;
-      font-variant-numeric: tabular-nums;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    .a4-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      padding-bottom: 10px;
-      border-bottom: 1.5px solid #111827;
-      margin-bottom: 12px;
-    }
-    .a4-title { font-size: 18px; font-weight: 700; }
-    .a4-sub { font-size: 11px; color: #6B7280; margin-top: 2px; }
-    .a4-summary-strip {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .a4-kpi {
-      background: #F9FAFB;
-      border: 1px solid #E5E7EB;
-      border-radius: 6px;
-      padding: 8px 10px;
-    }
-    .a4-kpi-label { font-size: 10px; color: #6B7280; font-weight: 600; }
-    .a4-kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
-    .a4-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 10.5px;
-      table-layout: fixed;
-    }
-    .a4-table th {
-      background: #F5F5F7;
-      color: #111827;
-      font-size: 10px;
-      font-weight: 700;
-      text-align: left;
-      padding: 7px 6px;
-      border-top: 1px solid #D1D5DB;
-      border-bottom: 1.5px solid #111827;
-    }
-    .a4-table td {
-      padding: 6px;
-      border-bottom: 1px solid #E5E7EB;
-      vertical-align: top;
-      word-break: break-word;
-    }
-    .a4-table tr.a4-storno td {
-      color: #9CA3AF;
-      text-decoration: line-through;
-    }
-    .a4-footer-note {
-      margin-top: 12px;
-      padding-top: 8px;
-      border-top: 1px solid #E5E7EB;
-      font-size: 10px;
-      color: #6B7280;
-      display: flex;
-      justify-content: space-between;
-    }
-  </style>
-</head>
-<body>
-  ${sheet.innerHTML}
-  <script>
-    window.onload = function () {
-      setTimeout(function () {
-        window.focus();
-        window.print();
-      }, 200);
-    };
-  <\/script>
-</body>
-</html>`);
-      printWin.document.close();
+      openA4PrintWindow(sheet.innerHTML, "Kassenbuch – DIN A4");
     });
 
     function exportJournalXlsx() {
@@ -3854,7 +4362,7 @@
     });
 
     document.getElementById("btn-export-json").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify({ settings, products, discounts, orders, lagerLogs }, null, 2)], {
+      const blob = new Blob([JSON.stringify({ settings, products, discounts, orders, lagerLogs, archivedEvents }, null, 2)], {
         type: "application/json"
       });
       const a = document.createElement("a");
